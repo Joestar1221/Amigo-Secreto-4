@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Amigo Secreto</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap');
+
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #5a00ff, #00c4ff);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: white;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 580px;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 35px;
+      border-radius: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 25px rgba(0,0,0,0.3);
+      animation: fadeUp 0.7s ease;
+    }
+
+    @keyframes fadeUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    h2, h3 {
+      text-align: center;
+      margin-top: 0;
+      text-shadow: 0 0 12px rgba(255,255,255,0.3);
+    }
+
+    textarea {
+      width: 100%;
+      height: 130px;
+      border-radius: 12px;
+      padding: 12px;
+      border: none;
+      outline: none;
+      resize: none;
+      font-size: 16px;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #5a00ff;
+      font-weight: 700;
+      margin-top: 12px;
+      font-size: 17px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    button:hover {
+      background: #e6e6ff;
+      transform: scale(1.03);
+    }
+
+    .result {
+      background: rgba(0,0,0,0.25);
+      padding: 18px;
+      border-radius: 12px;
+      margin-top: 20px;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .hidden { display: none; }
+
+    /* Tela do amigo secreto */
+    #amigo {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 36px;
+      font-weight: 800;
+      background: rgba(0,0,0,0.25);
+      padding: 12px 20px;
+      border-radius: 12px;
+      opacity: 0;
+      transform: scale(0.6);
+      animation: reveal 0.7s forwards;
+    }
+
+    @keyframes reveal {
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Confetti */
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(120vh) rotate(720deg); opacity: 0; }
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- SEÇÃO GERADOR -->
+  <div id="setup">
+    <h2>🎁 Gerador de Amigo Secreto</h2>
+    <p style="opacity:0.8">Digite os nomes (um por linha):</p>
+    <textarea id="lista"></textarea>
+    <button onclick="gerar()">Gerar links</button>
+    <div id="saida" class="result"></div>
+  </div>
+
+  <!-- SEÇÃO RESULTADO -->
+  <div id="view" class="hidden">
+    <h3>✨ Seu Amigo Secreto é:</h3>
+    <div id="amigo"></div>
+    <p style="text-align:center;opacity:0.7;margin-top:15px">Não conte pra ninguém 😉</p>
+  </div>
+
+</div>
+
+<script>
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function encode(str) { return btoa(unescape(encodeURIComponent(str))); }
+function decode(str) { return decodeURIComponent(escape(atob(str))); }
+
+// --- Se abriu com token, mostra o resultado ---
+const url = new URL(window.location.href);
+if (url.searchParams.has("t")) {
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("view").classList.remove("hidden");
+
+  const decoded = decode(url.searchParams.get("t"));
+  document.getElementById("amigo").textContent = decoded;
+
+  // Confetes
+  function criarConfete() {
+    const confete = document.createElement('div');
+    confete.classList.add('confetti');
+    document.body.appendChild(confete);
+
+    const tamanho = Math.random() * 8 + 6;
+    confete.style.width = tamanho + 'px';
+    confete.style.height = tamanho + 'px';
+
+    confete.style.left = Math.random() * window.innerWidth + 'px';
+    confete.style.backgroundColor = `hsl(${Math.random()*360}, 80%, 60%)`;
+    confete.style.animationDuration = (Math.random() * 1 + 1.3) + 's';
+
+    setTimeout(() => confete.remove(), 3000);
+  }
+
+  for (let i = 0; i < 70; i++) {
+    setTimeout(criarConfete, i * 40);
+  }
+}
+
+// ---- GERAR SORTEIO ----
+function gerar() {
+  let raw = document.getElementById("lista").value.trim();
+  if (!raw) return alert("Digite os nomes!");
+
+  let nomes = raw.split("\n").map(n => n.trim()).filter(n => n);
+  if (nomes.length < 2) return alert("Mínimo de 2 participantes!");
+
+  let shuffled = shuffle([...nomes]);
+
+  // Evita tirar a si mesmo
+  for (let i = 0; i < nomes.length; i++) {
+    if (nomes[i] === shuffled[i]) {
+      shuffled = shuffle([...nomes]);
+      i = -1;
+    }
+  }
+
+  let base = window.location.origin + window.location.pathname;
+  let texto = "🔗 Links individuais:\n\n";
+
+  for (let i = 0; i < nomes.length; i++) {
+    const amigo = shuffled[i];
+    const token = encode(amigo);
+    const link = `${base}?t=${token}`;
+    texto += `${nomes[i]}:\n${link}\n\n`;
+  }
+
+  let box = document.getElementById("saida");
+  box.style.display = "block";
+  box.textContent = texto;
+}
+</script>
+
+</body>
+</html>
